@@ -1,10 +1,7 @@
 //written by jack lewis on dec. 17, 2025.
 #include <stdio.h>
-#define WORD_LENGTH 32
 #define MEM_SIZE_BYTES 65536
-#define SIGNAL_ADDR           0
-#define SIGNAL_INVALID_OPCODE 1
-#define SIGNAL_INVALID_SHIFT  2
+#define SIGNAL_ADDR 0
 #define PRINT_REQUEST_ADDR MEM_SIZE_BYTES/2
 #define SCAN_REQUEST_ADDR MEM_SIZE_BYTES/2+1
 #define IO_BUFFER_ADDR MEM_SIZE_BYTES/2+2
@@ -14,15 +11,17 @@
 #define LOW4(x)  ((x) & 0xF)
 #define DEBUG_RRR(x)   if(debug)printf(x" r%X r%X r%X      core dump ",dest,src1,src2);
 #define DEBUG_RRI16(x) if(debug)printf(x" r%X r%X i%04X   core dump ",  dest,src1,imm16);
-#define DEBUG_RRI12(x) if(debug)printf(x" r%X r%X r%X i%03X core dump ",dest,src1,src2,imm12);
 typedef unsigned char  byte_t;
 typedef unsigned char  nybble_t; 
 typedef unsigned short halfword_t;
 typedef unsigned int   word_t;
 enum opcodes {
-  OP_ADD , OP_ADDI, OP_SHLI, OP_SHRI,
-  OP_JMPI, OP_RJLT, OP_MOV , OP_STB ,
-  OP_LDB
+  OP_ADD,  OP_ADDI, OP_SUB,  OP_SUBI, 
+  OP_ADC,  OP_SBC,  OP_AND,  OP_OR,
+  OP_XOR,  OP_NOR,  OP_ANDI, OP_ORI,
+  OP_XORI, OP_NORI, OP_SHL,  OP_SHR,
+  OP_SHLI, OP_SHRI, OP_JMPI, OP_JREQ, 
+  OP_JRLT, OP_MOV,  OP_STB,  OP_LDB
 };
 int debug=0;
 word_t rf[NUM_GPR]={0};
@@ -32,19 +31,33 @@ void cycle() {
   byte_t   op   =  mem[pc];
   nybble_t dest = HIGH4(mem[pc+1]),src1=LOW4(mem[pc+1]),src2=HIGH4(mem[pc+2]);
   int imm16 = ((int) mem[pc+2]      <<8)|(int)mem[pc+3];       
-  int imm12 = ((int)(mem[pc+2]&0x0F)<<8)|(int)mem[pc+3];
   if(debug)printf("\naddr 0x%04X : ",pc);
   pc+=4;
   switch (op) {
-    case OP_ADD:  rf[dest]=rf[src1]+rf[src2];                 DEBUG_RRR("add "); break;
+    case OP_ADD:  rf[dest]=rf[src1]+rf[src2];                   DEBUG_RRR("add "); break;
     case OP_ADDI: rf[dest]=rf[src1]+imm16;                    DEBUG_RRI16("addi"); break;
+    case OP_SUB:  rf[dest]=rf[src1]-rf[src2];                   DEBUG_RRR("sub "); break;
+    case OP_SUBI: rf[dest]=rf[src1]-imm16;                    DEBUG_RRI16("subi"); break;
+    case OP_ADC: break;
+    case OP_SBC: break;
+    case OP_AND:  rf[dest]=rf[src1]+rf[src2];                   DEBUG_RRR("and "); break;
+    case OP_OR:   rf[dest]=rf[src1]+rf[src2];                   DEBUG_RRR("or  "); break;
+    case OP_XOR:  rf[dest]=rf[src1]+rf[src2];                   DEBUG_RRR("xor "); break;
+    case OP_NOR:  rf[dest]=rf[src1]+rf[src2];                   DEBUG_RRR("nor "); break;
+    case OP_ANDI: rf[dest]=rf[src1]&imm16;                    DEBUG_RRI16("andi"); break;
+    case OP_ORI:  rf[dest]=rf[src1]|imm16;                    DEBUG_RRI16("ori "); break;
+    case OP_XORI: rf[dest]=rf[src1]^imm16;                    DEBUG_RRI16("xori"); break;
+    case OP_NORI: rf[dest]=~(rf[src1]|imm16);                 DEBUG_RRI16("nori"); break;
+    case OP_SHL:  rf[dest]=rf[src1]<<rf[src2];                  DEBUG_RRR("shl "); break;
+    case OP_SHR:  rf[dest]=rf[src1]>>rf[src2];                  DEBUG_RRR("shr "); break;  
     case OP_SHLI: rf[dest]=rf[src1]<<imm16;                   DEBUG_RRI16("shli"); break;
     case OP_SHRI: rf[dest]=((unsigned)rf[src1])>>imm16;       DEBUG_RRI16("shri"); break;
     case OP_JMPI: pc=rf[src1]+imm16;                          DEBUG_RRI16("jmpi"); break;
-    case OP_RJLT: if(rf[src1]<rf[src2])pc+=imm12;             DEBUG_RRI12("rjlt"); break;
-    case OP_MOV:  rf[dest]=rf[src1];                          DEBUG_RRR("mov ");  break;
-    case OP_STB:  mem[rf[src1]+rf[src2]]=*((char*)(rf+dest)); DEBUG_RRR("stb ");  break;
-    case OP_LDB:  rf[dest]=mem[rf[src1]+rf[src2]];            DEBUG_RRR("ldb ");  break;
+    case OP_JREQ: if(rf[dest]==rf[src1])pc+=imm16;            DEBUG_RRI16("jreq"); break;
+    case OP_JRLT: if(rf[dest]< rf[src1])pc+=imm16;            DEBUG_RRI16("jrlt"); break;
+    case OP_MOV:  rf[dest]=rf[src1];                            DEBUG_RRR("mov "); break;
+    case OP_STB:  mem[rf[src1]+rf[src2]]=*((char*)(rf+dest));   DEBUG_RRR("stb "); break;
+    case OP_LDB:  rf[dest]=mem[rf[src1]+rf[src2]];              DEBUG_RRR("ldb "); break;
     default: mem[SIGNAL_ADDR] = 1; break;
   } 
   if(debug)for(int i=0; i<NUM_GPR; i++) {
@@ -78,8 +91,8 @@ int main() {
     if(mem[SCAN_REQUEST_ADDR]) {
       fgets(mem+IO_BUFFER_ADDR,IO_BUFFER_SIZE,stdin);
       mem[SCAN_REQUEST_ADDR]=0;
-    }
+    } 
     cycle();
-  }
+  } 
   printf("cpu terminated\npc: 0x%X\n",pc);
 }
