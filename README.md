@@ -1,25 +1,25 @@
 # RISC Virtual Machine In Under 100 Lines of C
 Author: Jack Lewis
 
-*An exercise in instruction set design and 
+*An exercise in instruction set design and
 compact C programming.*
 
 This program behaves as a virtual machine
-for an early version of my custom RISC ISA. 
-The example program currently in "mem.txt", 
-handwritten by me in bytecode, is a fibonacci 
-sequence generator which prints the first 11 
+for an early version of my custom RISC ISA.
+The example program currently in "mem.txt",
+handwritten by me in bytecode, is a fibonacci
+sequence generator which prints the first 11
 fibonacci numbers in hex to the terminal.
 
 # Program Overview
 
-- The program opens the hex-encoded "mem.txt" 
+- The program opens the hex-encoded "mem.txt"
   file and parses it as a RAM image for use by
   the virtual processor.
 - RAM is stored in a 64KiB unsigned char array.
-- Then, instructions are read starting from 0x0004 
-  until the program halts, requests I/O, 
-  or violates C memory access. 
+- Then, instructions are read starting from 0x0004
+  until the program halts, requests I/O,
+  or violates C memory access.
 - The VM can print characters and request
   blocking input from the user with a
   memory-mapped I/O buffer and scan/print
@@ -30,14 +30,25 @@ fibonacci numbers in hex to the terminal.
 # VM Architecture Overview
 
 - 32 bit word
-- 32 bit fixed instruction length 
-- 9 instruction RISC ISA
-  - can easily be extended up to 256 instruction types
+- big endian
+- 32 bit fixed instruction length
+- 24 instruction RISC ISA
+    - can easily be extended up to 256 instruction types
 - 16 general purpose registers
+> ### What's New? 0.9 -> 1.0
+> - added 15 new instructions (more arithmetic/logic and branching)
+> - alu carry flag
+> - removed 12 bit immediate field
+> - RJLT is now JRLT and uses a 16 bit immediate instead 
+>   of the now deprecated 12 bit immediate
+> - all other instructions have maintained 
+>   their original format but now have 
+>   different opcodes
+> - created a simple patcher to automatically convert bytecode
+>   from 0.9 to 1.0
+# Instruction Set (v1.0)
 
-# Instruction Set (v0.9)
-
-All fields are nybble aligned, 
+All fields are nybble aligned,
 so the instructions translate very well
 to hexadecimal.
 
@@ -60,17 +71,10 @@ OP RR II II
    ||___ src1 register
    |____ dest register
 ```
-```
-RRI12 TYPE
-
-OP RR RI II
-   || ||_ 12 bit immediate
-   || |__ src2 register
-   ||____ src1 register
-   |_____ dest register
-```
 
 ## Full Instruction Reference
+### Arithmetic Instructions
+
 ```
 00 - ADD - add registers
 00 RR R- --
@@ -87,60 +91,178 @@ OP RR RI II
    ||_ src1
    |_ dest
 ```
-**Note:** To be complete, the ISA definitely needs subtract and 
-a few bitwise logical operators, 
-but I made this in one day and just 
-focused on what was needed for the fibonacci program.
 ```
-02 - SHLI - shift left by immediate
-02 RR II II
+02 - SUB - subtract registers
+02 RR R- --
    ^^ ^
-   || |_ imm16 (shift amount)
-   ||_ src
+   || |_ src2
+   ||_ src1
    |_ dest
 ```
 ```
-03 - SHRI - shift right by immediate
+03 - SUBI - subtract immediate
 03 RR II II
    ^^ ^
+   || |_ imm16
+   ||_ src1
+   |_ dest
+```
+```
+04 - ADC - add registers with carry
+04 RR R- --
+   ^^ ^
+   || |_ src2
+   ||_ src1
+   |_ dest
+```
+```
+05 - SBC - subtract registers with carry
+05 RR R- --
+   ^^ ^
+   || |_ src2
+   ||_ src1
+   |_ dest
+```
+### Logic Instructions
+```
+06 - AND - register-register bitwise AND
+06 RR R- --
+   ^^ ^
+   || |_ src2
+   ||_ src1
+   |_ dest
+```
+```
+07 - OR - register-register bitwise OR
+07 RR R- --
+   ^^ ^
+   || |_ src2
+   ||_ src1
+   |_ dest
+```
+```
+08 - XOR - register-register bitwise XOR
+08 RR R- --
+   ^^ ^
+   || |_ src2
+   ||_ src1
+   |_ dest
+```
+```
+09 - NOR - register-register bitwise NOR
+09 RR R- --
+   ^^ ^
+   || |_ src2
+   ||_ src1
+   |_ dest
+```
+```
+0A - ANDI - register-immediate bitwise AND
+0A RR II II
+   ^^ ^
+   || |_ imm16
+   ||_ src1
+   |_ dest
+```
+```
+0B - ORI - register-immediate bitwise OR
+0B RR II II
+   ^^ ^
+   || |_ imm16
+   ||_ src1
+   |_ dest
+```
+```
+0C - XORI - register-immediate bitwise XOR
+0C RR II II
+   ^^ ^
+   || |_ imm16
+   ||_ src1
+   |_ dest
+```
+```
+0D - NORI - register-immediate bitwise NOR
+0D RR II II
+   ^^ ^
+   || |_ imm16
+   ||_ src1
+   |_ dest
+```
+```
+0E - SHL - register-register left shift
+0E RR R- --
+   ^^ ^
+   || |_ src2 (register containing shift amount)
+   ||_ src1
+   |_ dest
+```
+```
+0F - SHR - register-register logical right shift
+0F RR R- --
+   ^^ ^
+   || |_ src2 (register containing shift amount)
+   ||_ src1
+   |_ dest
+```
+```
+10 - SHLI - shift left by immediate
+10 RR II II
+   ^^ ^
    || |_ imm16 (shift amount)
    ||_ src
    |_ dest
 ```
 ```
-04 - JMPI - absolute jump immediate
-04 -R II II
+11 - SHRI - shift right by immediate
+11 RR II II
+   ^^ ^
+   || |_ imm16 (shift amount)
+   ||_ src
+   |_ dest
+```
+### Branching Instructions
+```
+12 - JMPI - absolute jump immediate
+12 -R II II
     ^ ^
     | |_ imm16 offset
     |_ base register
 ```
 ```
-05 - RJLT - relative immediate value jump if register less than register
-05 -R RI II
-    ^ ^^
-    | ||_ imm12 bit relative jump amount if a < b
-    | |_ register b
-    |_ register a
+13 - JREQ - jump relative if equal (immediate)
+13 RR II II
+   ^^ ^
+   || |_ imm16 relative jump amount if a = b
+   ||_ register b
+   |_ register a
 ```
-**Note:** More jump/branch instructions will be available in the future.
 ```
-06 - MOV - move register to register
-06 RR -- --
+14 - JRLT - jump relative if less than
+14 RR II II
+   ^^ ^
+   || |_ imm16 relative jump amount if a < b
+   ||_ register b
+   |_ register a
+```
+### Memory Instructions
+```
+15 - MOV - move register to register
+15 RR -- --
    ^^
    ||_ src
    |_ dest
 ```
 ```
-07 - STB - store byte
-07 RR R- -- 
+16 - STB - store byte
+16 RR R- -- 
    ^^ ^
    || |_ offset register
    ||_ base register
    |_ register to store at mem addr base + offset
 ```
 ```
-08 - LDB - load byte
-08 RR R- --
+17 - LDB - load byte
+17 RR R- --
    ^^ ^
    || |_ offset register
    ||_ base register
