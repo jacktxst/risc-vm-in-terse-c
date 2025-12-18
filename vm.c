@@ -41,7 +41,7 @@ void cycle() {
     case OP_SHLI: rf[dest]=rf[src1]<<imm16;                   DEBUG_RRI16(shli); break;
     case OP_SHRI: rf[dest]=((unsigned)rf[src1])>>imm16;       DEBUG_RRI16(shri); break;
     case OP_JMPI: pc=rf[src1]+imm16;                          DEBUG_RRI16(jmpi); break;
-    case OP_RJLT: if(rf[src1]<rf[src2])pc+=imm12;             DEBUG_RRI12(rjlt) break;
+    case OP_RJLT: if(rf[src1]<rf[src2])pc+=imm12;             DEBUG_RRI12(rjlt); break;
     case OP_MOV:  rf[dest]=rf[src1];                          DEBUG_RRR(mov );  break;
     case OP_STB:  mem[rf[src1]+rf[src2]]=*((char*)(rf+dest)); DEBUG_RRR(stb );  break;
     case OP_LDB:  rf[dest]=mem[rf[src1]+rf[src2]];            DEBUG_RRR(ldb );  break;
