@@ -1,0 +1,65 @@
+00 00 00 00 # signal code byte, cpu terminates when this is set
+
+04 00 00 18 # 0x0001 ENTRY POINT, we jump past the look up table to 0x18
+
+# hex digit lookup table addr = 0x08
+30 31 32 33 
+34 35 36 37 
+38 39 41 42 
+43 44 45 46 
+
+# initialize addr = 0x18
+
+01 10 00 01 # r1 := r0 + 1
+01 20 00 01 # r2 := r0 + 1
+
+# begin loop addr = 0x20
+
+00 31 20 00 # r3 := r1 + r2
+06 12 00 00 # r1 := r2
+06 23 00 00 # r2 := r3
+
+01 40 00 FF # r4 := r0 + 0xFF
+05 03 40 04 # if r3 < r4, skip next instruction
+07 40 00 00 # HALT  
+
+# get upper nybble, ignoring top 3 bytes 
+02 43 00 18 # r4 := r3 << 0x18
+03 44 00 1C # r4 := r4 >> 0x1C
+
+# get lower nybble, ignoring top 3 bytes
+02 53 00 1C # r5 := r3 << 0x1C
+03 55 00 1C # r5 := r5 >> 0x1C
+
+01 60 00 08 # r6 := r0 + 0x8 (address of hex digit ascii lookup table)
+
+	        # look up 1st char code
+08 46 40 00 # r4 := mem[r6 + r4]
+
+            # look up 2nd char code
+08 56 50 00 # r5 := mem[r6 + r5]
+
+01 60 80 02 # r6 := r0 + 0x8002
+
+	        # put char 1
+07 46 00 00 # mem[r6 + r0] := r4
+01 66 00 01 # r6 += 1 
+
+            # put char 2
+07 56 00 00 # mem[r6 + r0] := r5
+01 66 00 01 # r6 += 1 
+
+            # put newline
+01 40 00 0A # r4 = r0 + 0x0A
+07 46 00 00 # mem[r6 + r0] := r4
+01 66 00 01 # r6 += 1 
+
+            # put null terminator
+07 06 00 00 # mem[r6+r0] := r0
+
+            # request print
+01 40 80 00 # r4 := r0 + 0x8000
+01 50 00 01 # r5 := r0 + 0x0001
+07 54 00 00 # mem[r4 + r0] := r5
+
+04 00 00 20 # jump back

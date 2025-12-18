@@ -1,0 +1,84 @@
+//written by jack lewis on dec. 17, 2025.
+#include <stdio.h>
+#define WORD_LENGTH 32
+#define MEM_SIZE_BYTES 65536
+#define DEBUG 0
+#define SIGNAL_ADDR           0
+#define SIGNAL_INVALID_OPCODE 1
+#define SIGNAL_INVALID_SHIFT  2
+#define PRINT_REQUEST_ADDR MEM_SIZE_BYTES/2
+#define SCAN_REQUEST_ADDR MEM_SIZE_BYTES/2+1
+#define IO_BUFFER_ADDR MEM_SIZE_BYTES/2+2
+#define IO_BUFFER_SIZE 8192
+#define NUM_GPR 16
+#define HIGH4(x) ((x)>>4 & 0xF)
+#define LOW4(x)  ((x) & 0xF)
+#define DEBUG_RRR(x)   if(DEBUG)printf(#x" r%X r%X r%X        ",dest,src1,src2);
+#define DEBUG_RRI16(x) if(DEBUG)printf(#x" r%X r%X i%04X    ",  dest,src1,imm16);
+#define DEBUG_RRI12(x) if(DEBUG)printf(#x" r%X r%X r%X i%03X  ",dest,src1,src2,imm12);
+typedef unsigned char  byte_t;
+typedef unsigned char  nybble_t; 
+typedef unsigned short halfword_t;
+typedef unsigned int   word_t;
+enum opcodes {
+  OP_ADD , OP_ADDI, OP_SHLI, OP_SHRI,
+  OP_JMPI, OP_RJLT, OP_MOV , OP_STB ,
+  OP_LDB
+};
+word_t rf[NUM_GPR]={0};
+byte_t mem[MEM_SIZE_BYTES]={0};
+word_t pc=4;
+void cycle() {
+  byte_t   op   =  mem[pc];
+  nybble_t dest = HIGH4(mem[pc+1]),src1=LOW4(mem[pc+1]),src2=HIGH4(mem[pc+2]);
+  int imm16 = ((int) mem[pc+2]      <<8)|(int)mem[pc+3];       
+  int imm12 = ((int)(mem[pc+2]&0x0F)<<8)|(int)mem[pc+3];
+  if(DEBUG)printf("\npc 0x%04X : ",pc);
+  pc+=4;
+  switch (op) {
+    case OP_ADD:  rf[dest]=rf[src1]+rf[src2];                 DEBUG_RRR(add ); break;
+    case OP_ADDI: rf[dest]=rf[src1]+imm16;                    DEBUG_RRI16(addi); break;
+    case OP_SHLI: rf[dest]=rf[src1]<<imm16;                   DEBUG_RRI16(shli); break;
+    case OP_SHRI: rf[dest]=((unsigned)rf[src1])>>imm16;       DEBUG_RRI16(shri); break;
+    case OP_JMPI: pc=rf[src1]+imm16;                          DEBUG_RRI16(jmpi); break;
+    case OP_RJLT: if(rf[src1]<rf[src2])pc+=imm12;             DEBUG_RRI12(rjlt) break;
+    case OP_MOV:  rf[dest]=rf[src1];                          DEBUG_RRR(mov );  break;
+    case OP_STB:  mem[rf[src1]+rf[src2]]=*((char*)(rf+dest)); DEBUG_RRR(stb );  break;
+    case OP_LDB:  rf[dest]=mem[rf[src1]+rf[src2]];            DEBUG_RRR(ldb );  break;
+    default: mem[SIGNAL_ADDR] = 1; break;
+  } 
+  if(DEBUG)for(int i=0; i<NUM_GPR; i++) {
+    printf("r%X=0x%8X ",i,rf[i]);
+  }
+}
+void dump(int stop) {
+  for(int i=0; i<stop; i+=4) {
+    int v=((int)mem[i+0]<<24)|((int)mem[i+1]<<16)|((int)mem[i+2]<<8)|((int)mem[i+3]<<0);
+    printf("%04X: %08X\n",i,v);
+  }
+}
+int main() {
+  FILE*fp=fopen("mem.txt","r");
+  int c, ignore=0, i=0;
+  while((c=fgetc(fp))!=EOF){
+    if(ignore){if(c=='\n'){ignore=0;}continue;}
+    if(c=='#'){ignore = 1;continue;}
+    if(c<33)continue;
+    char nyb=c>'9'?c-'A'+10:c-'0';
+    mem[i++>>1]=(i%2)?(mem[i>>1]+nyb):(nyb<<4);
+  }
+  fclose(fp);
+  dump(0x80);
+  while(!mem[SIGNAL_ADDR]){
+    if(mem[PRINT_REQUEST_ADDR]) {
+      printf(DEBUG?"\n%s\n":"%s",mem+IO_BUFFER_ADDR);
+      mem[PRINT_REQUEST_ADDR]=0;
+    }
+    if(mem[SCAN_REQUEST_ADDR]) {
+      fgets(mem+IO_BUFFER_ADDR,IO_BUFFER_SIZE,stdin);
+      mem[SCAN_REQUEST_ADDR]=0;
+    }
+    cycle();
+  }
+  printf("cpu terminated\npc: 0x%X\n",pc);
+}
