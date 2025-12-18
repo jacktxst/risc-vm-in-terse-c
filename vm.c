@@ -1,4 +1,4 @@
-//written by jack lewis on dec. 17, 2025.
+//written by jack lewis on dec. 17, 2025. last modified on dec. 18, 2025.
 #include <stdio.h>
 #define MEM_SIZE_BYTES 65536
 #define SIGNAL_ADDR 0
@@ -24,11 +24,8 @@ enum opcodes {
   OP_SHLI, OP_SHRI, OP_JMPI, OP_JREQ, 
   OP_JRLT, OP_MOV,  OP_STB,  OP_LDB
 };
-int debug=0;
-word_t rf[NUM_GPR]={0};
+word_t rf[NUM_GPR]={0}, cf=0, debug=0, pc=4;
 byte_t mem[MEM_SIZE_BYTES]={0};
-word_t pc=4;
-int cf=0;
 void cycle() {
   byte_t   op   =  mem[pc];
   nybble_t dest = HIGH4(mem[pc+1]),src1=LOW4(mem[pc+1]),src2=HIGH4(mem[pc+2]);
