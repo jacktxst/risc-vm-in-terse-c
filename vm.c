@@ -1,4 +1,4 @@
-//written by jack lewis on dec. 17, 2025. last modified on dec. 18, 2025.
+//written by jack lewis on dec. 17, 2025.
 #include <stdio.h>
 #define MEM_SIZE_BYTES 65536
 #define SIGNAL_ADDR 0
@@ -92,6 +92,7 @@ int main() {
       mem[SCAN_REQUEST_ADDR]=0;
     } 
     cycle();
+    if(debug) {char dummy=fgetc(stdin);}
   } 
   printf("cpu terminated\npc: 0x%X\n",pc);
 }
