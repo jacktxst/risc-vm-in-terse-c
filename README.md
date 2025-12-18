@@ -45,7 +45,7 @@ to hexadecimal.
 ```
 RRR TYPE
 
-00 RR R- --
+OP RR R- --
    ^^ ^
    || |_ src2 register
    ||___ src1 register
@@ -54,7 +54,7 @@ RRR TYPE
 ```
 RRI16 TYPE
 
-00 RR II II
+OP RR II II
    ^^ ^
    || |_ 16 bit immediate
    ||___ src1 register
@@ -63,7 +63,7 @@ RRI16 TYPE
 ```
 RRI12 TYPE
 
-00 RR RI II
+OP RR RI II
    || ||_ 12 bit immediate
    || |__ src2 register
    ||____ src1 register
@@ -122,6 +122,7 @@ focused on what was needed for the fibonacci program.
     | |_ register b
     |_ register a
 ```
+**Note:** More jump/branch instructions will be available in the future.
 ```
 06 - MOV - move register to register
 06 RR -- --
