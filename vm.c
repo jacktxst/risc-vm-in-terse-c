@@ -9,8 +9,8 @@
 #define NUM_GPR 16
 #define HIGH4(x) ((x)>>4 & 0xF)
 #define LOW4(x)  ((x) & 0xF)
-#define DEBUG_RRR(x)   if(debug)printf(x" r%X r%X r%X      core dump ",dest,src1,src2);
-#define DEBUG_RRI16(x) if(debug)printf(x" r%X r%X i%04X   core dump ",  dest,src1,imm16);
+#define DEBUG_RRR(x) if(debug)printf(x" r%X r%X r%X      core dump ",dest,src1,src2);
+#define DEBUG_RRI(x) if(debug)printf(x" r%X r%X i%04X   core dump ",  dest,src1,imm16);
 #define ALUOP(op, b) do{s=(long long)rf[src1] op ( b ); rf[dest]=(int)s;cf=s>>32;}while(0);
 typedef unsigned char  byte_t;
 typedef unsigned char  nybble_t; 
@@ -33,30 +33,30 @@ void cycle() {
   if(debug)printf("\naddr 0x%04X : ",pc);
   pc+=4; long long s;
   switch (op) {
-    case OP_ADD:  ALUOP(+, rf[src2])                                       DEBUG_RRR("add "); break;
-    case OP_ADDI: ALUOP(+, imm16)                                        DEBUG_RRI16("addi"); break;
-    case OP_SUB:  ALUOP(-, rf[src2])                                       DEBUG_RRR("sub "); break;
-    case OP_SUBI: ALUOP(-, imm16)                                        DEBUG_RRI16("subi"); break;
-    case OP_ADC:  ALUOP(+, rf[src2]+cf)                                    DEBUG_RRR("adc "); break;
-    case OP_SBC:  ALUOP(-, rf[src2]+cf)                                    DEBUG_RRR("sbc "); break;
-    case OP_AND:  ALUOP(&, rf[src2])                                       DEBUG_RRR("and "); break;
-    case OP_OR:   ALUOP(|, rf[src2])                                       DEBUG_RRR("or  "); break;
-    case OP_XOR:  ALUOP(^, rf[src2])                                       DEBUG_RRR("xor "); break;
-    case OP_NOR:  rf[dest]=~(rf[src1]|rf[src2]);                           DEBUG_RRR("nor "); break;
-    case OP_ANDI: ALUOP(&, imm16)                                        DEBUG_RRI16("andi"); break;
-    case OP_ORI:  ALUOP(|, imm16)                                        DEBUG_RRI16("ori "); break;
-    case OP_XORI: ALUOP(^, imm16)                                        DEBUG_RRI16("xori"); break;
-    case OP_NORI: rf[dest]=~(rf[src1]|imm16);                            DEBUG_RRI16("nori"); break;
-    case OP_SHL:  rf[dest]=rf[src1]<<rf[src2];                             DEBUG_RRR("shl "); break;
-    case OP_SHR:  rf[dest]=rf[src1]>>rf[src2];                             DEBUG_RRR("shr "); break;  
-    case OP_SHLI: rf[dest]=rf[src1]<<imm16;                              DEBUG_RRI16("shli"); break;
-    case OP_SHRI: rf[dest]=((unsigned)rf[src1])>>imm16;                  DEBUG_RRI16("shri"); break;
-    case OP_JMPI: pc=rf[src1]+imm16;                                     DEBUG_RRI16("jmpi"); break;
-    case OP_JREQ: if(rf[dest]==rf[src1])pc+=imm16;                       DEBUG_RRI16("jreq"); break;
-    case OP_JRLT: if(rf[dest]< rf[src1])pc+=imm16;                       DEBUG_RRI16("jrlt"); break;
-    case OP_MOV:  rf[dest]=rf[src1];                                       DEBUG_RRR("mov "); break;
-    case OP_STB:  mem[rf[src1]+rf[src2]]=*((char*)(rf+dest));              DEBUG_RRR("stb "); break;
-    case OP_LDB:  rf[dest]=mem[rf[src1]+rf[src2]];                         DEBUG_RRR("ldb "); break;
+    case OP_ADD:  ALUOP(+, rf[src2])                          DEBUG_RRR("add "); break;
+    case OP_ADDI: ALUOP(+, imm16)                             DEBUG_RRI("addi"); break;
+    case OP_SUB:  ALUOP(-, rf[src2])                          DEBUG_RRR("sub "); break;
+    case OP_SUBI: ALUOP(-, imm16)                             DEBUG_RRI("subi"); break;
+    case OP_ADC:  ALUOP(+, rf[src2]+cf)                       DEBUG_RRR("adc "); break;
+    case OP_SBC:  ALUOP(-, rf[src2]+cf)                       DEBUG_RRR("sbc "); break;
+    case OP_AND:  ALUOP(&, rf[src2])                          DEBUG_RRR("and "); break;
+    case OP_OR:   ALUOP(|, rf[src2])                          DEBUG_RRR("or  "); break;
+    case OP_XOR:  ALUOP(^, rf[src2])                          DEBUG_RRR("xor "); break;
+    case OP_NOR:  rf[dest]=~(rf[src1]|rf[src2]);              DEBUG_RRR("nor "); break;
+    case OP_ANDI: ALUOP(&, imm16)                             DEBUG_RRI("andi"); break;
+    case OP_ORI:  ALUOP(|, imm16)                             DEBUG_RRI("ori "); break;
+    case OP_XORI: ALUOP(^, imm16)                             DEBUG_RRI("xori"); break;
+    case OP_NORI: rf[dest]=~(rf[src1]|imm16);                 DEBUG_RRI("nori"); break;
+    case OP_SHL:  rf[dest]=rf[src1]<<rf[src2];                DEBUG_RRR("shl "); break;
+    case OP_SHR:  rf[dest]=rf[src1]>>rf[src2];                DEBUG_RRR("shr "); break;  
+    case OP_SHLI: rf[dest]=rf[src1]<<imm16;                   DEBUG_RRI("shli"); break;
+    case OP_SHRI: rf[dest]=((unsigned)rf[src1])>>imm16;       DEBUG_RRI("shri"); break;
+    case OP_JMPI: pc=rf[src1]+imm16;                          DEBUG_RRI("jmpi"); break;
+    case OP_JREQ: if(rf[dest]==rf[src1])pc+=imm16;            DEBUG_RRI("jreq"); break;
+    case OP_JRLT: if(rf[dest]< rf[src1])pc+=imm16;            DEBUG_RRI("jrlt"); break;
+    case OP_MOV:  rf[dest]=rf[src1];                          DEBUG_RRR("mov "); break;
+    case OP_STB:  mem[rf[src1]+rf[src2]]=*((char*)(rf+dest)); DEBUG_RRR("stb "); break;
+    case OP_LDB:  rf[dest]=mem[rf[src1]+rf[src2]];            DEBUG_RRR("ldb "); break;
     default: mem[SIGNAL_ADDR] = 1; break;
   } 
   if(debug)for(int i=0; i<NUM_GPR; i++) {
@@ -81,12 +81,12 @@ int main() {
     mem[i++>>1]=(i%2)?(mem[i>>1]+nyb):(nyb<<4);
   }
   fclose(fp);
-  dump(0x80);
+  if(debug)dump(0x80);
   while(!mem[SIGNAL_ADDR]){
     if(mem[PRINT_REQUEST_ADDR]) {
       printf(debug?"\n\n%s":"%s",mem+IO_BUFFER_ADDR);
       mem[PRINT_REQUEST_ADDR]=0;
-    }
+    } 
     if(mem[SCAN_REQUEST_ADDR]) {
       fgets(mem+IO_BUFFER_ADDR,IO_BUFFER_SIZE,stdin);
       mem[SCAN_REQUEST_ADDR]=0;
@@ -94,5 +94,5 @@ int main() {
     cycle();
     if(debug) {char dummy=fgetc(stdin);}
   } 
-  printf("cpu terminated\npc: 0x%X\n",pc);
+  if(debug) dump(0x80), printf("cpu terminated\npc: 0x%X\n",pc);
 }
