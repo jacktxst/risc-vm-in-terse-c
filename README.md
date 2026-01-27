@@ -232,7 +232,7 @@ OP RR II II
 13 - JREQ - jump relative if equal (immediate)
 13 RR II II
    ^^ ^
-   || |_ imm16 relative jump amount if a = b
+   || |_ imm16 relative jump amount if a = b - treated as a signed 16 bit number
    ||_ register b
    |_ register a
 ```
@@ -240,7 +240,7 @@ OP RR II II
 14 - JRLT - jump relative if less than
 14 RR II II
    ^^ ^
-   || |_ imm16 relative jump amount if a < b
+   || |_ imm16 relative jump amount if a < b - treated as a signed 16 bit number
    ||_ register b
    |_ register a
 ```
