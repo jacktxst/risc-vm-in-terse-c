@@ -27,9 +27,10 @@ enum opcodes {
 word_t rf[NUM_GPR]={0}, cf=0, debug=0, pc=4;
 byte_t mem[MEM_SIZE_BYTES]={0};
 void cycle() {
-  byte_t   op   =  mem[pc];
-  nybble_t dest = HIGH4(mem[pc+1]),src1=LOW4(mem[pc+1]),src2=HIGH4(mem[pc+2]);
-  int imm16 = ((int) mem[pc+2]      <<8)|(int)mem[pc+3];       
+  byte_t op=mem[pc];
+  nybble_t dest=HIGH4(mem[pc+1]),src1=LOW4(mem[pc+1]),src2=HIGH4(mem[pc+2]);
+  int imm16=((int)mem[pc+2]<<8)|(int)mem[pc+3];
+  int imm16_s=(imm16&0x8000)?(imm16|0xFFFF0000):imm16; // is this correct?    
   if(debug)printf("\naddr 0x%04X : ",pc);
   pc+=4; long long s;
   switch (op) {
@@ -52,8 +53,8 @@ void cycle() {
     case OP_SHLI: rf[dest]=rf[src1]<<imm16;                   DEBUG_RRI("shli"); break;
     case OP_SHRI: rf[dest]=((unsigned)rf[src1])>>imm16;       DEBUG_RRI("shri"); break;
     case OP_JMPI: pc=rf[src1]+imm16;                          DEBUG_RRI("jmpi"); break;
-    case OP_JREQ: if(rf[dest]==rf[src1])pc+=imm16;            DEBUG_RRI("jreq"); break;
-    case OP_JRLT: if(rf[dest]< rf[src1])pc+=imm16;            DEBUG_RRI("jrlt"); break;
+    case OP_JREQ: if(rf[dest]==rf[src1])pc+=imm16_s;          DEBUG_RRI("jreq"); break;
+    case OP_JRLT: if(rf[dest]< rf[src1])pc+=imm16_s;          DEBUG_RRI("jrlt"); break;
     case OP_MOV:  rf[dest]=rf[src1];                          DEBUG_RRR("mov "); break;
     case OP_STB:  mem[rf[src1]+rf[src2]]=*((char*)(rf+dest)); DEBUG_RRR("stb "); break;
     case OP_LDB:  rf[dest]=mem[rf[src1]+rf[src2]];            DEBUG_RRR("ldb "); break;
