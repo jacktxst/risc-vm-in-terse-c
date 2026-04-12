@@ -1,271 +1,112 @@
-# RISC Virtual Machine In Under 100 Lines of C
-Author: Jack Lewis
+================================================================================
 
-*An exercise in instruction set design and
-compact C programming.*
 
-This program behaves as a virtual machine
-for an early version of my custom RISC ISA.
-The example program currently in "mem.txt",
-handwritten by me in bytecode, is a fibonacci
-sequence generator which prints the first 11
-fibonacci numbers in hex to the terminal.
+# ARCHITECTURE OVERVIEW
 
-# Program Overview
 
-- The program opens the hex-encoded "mem.txt"
-  file and parses it as a RAM image for use by
-  the virtual processor.
-- RAM is stored in a 64KiB unsigned char array.
-- Then, instructions are read starting from 0x0004
-  until the program halts, requests I/O,
-  or violates C memory access.
-- The VM can print characters and request
-  blocking input from the user with a
-  memory-mapped I/O buffer and scan/print
-  request bytes.
-- It can halt execution by writing
-  an error code to the byte at address 0.
+================================================================================
 
-# VM Architecture Overview
 
-- 32 bit word
-- big endian
-- 32 bit fixed instruction length
-- 24 instruction RISC ISA
-    - can easily be extended up to 256 instruction types
-- 16 general purpose registers
-> ### What's New? 0.9 -> 1.0
-> - added 15 new instructions (more arithmetic/logic and branching)
-> - alu carry flag
-> - removed 12 bit immediate field
-> - RJLT is now JRLT and uses a 16 bit immediate instead 
->   of the now deprecated 12 bit immediate
-> - all other instructions have maintained 
->   their original format but now have 
->   different opcodes
-> - created a simple patcher to automatically convert bytecode
->   from 0.9 to 1.0
-# Instruction Set (v1.0)
+ - current version 1.1
+ - 32 bit architecture
+ - little endian
+ - instructions are 32 bits long
+ - instructions are read from 4-byte word aligned addresses
+ - 15 general purpose registers r1-rf
+ - 1 zero-register r0 always reads as 0
 
-All fields are nybble aligned,
-so the instructions translate very well
-to hexadecimal.
 
-## Instruction Formats
-```
-RRR TYPE
+================================================================================
 
-OP RR R- --
-   ^^ ^
-   || |_ src2 register
-   ||___ src1 register
-   |____ dest register
-```
-```
-RRI16 TYPE
 
-OP RR II II
-   ^^ ^
-   || |_ 16 bit immediate
-   ||___ src1 register
-   |____ dest register
-```
+# INSTRUCTION BIT LAYOUT
 
-## Full Instruction Reference
-### Arithmetic Instructions
 
+================================================================================
 ```
-00 - ADD - add registers
-00 RR R- --
-   ^^ ^
-   || |_ src2
-   ||_ src1
-   |_ dest
+0   4   8   12  16  20  24  28  32
++===+===+===+===+===+===+===+=== 
+[  OP  ][Rd][Ra][Rb][Unused    ]
+
+0   4   8   12  16  20  24  28  32
++===+===+===+===+===+===+===+=== 
+[  OP  ][RD][RA][IMM16         ] 
 ```
+================================================================================
+
+
+# FULL INSTRUCTION LISTING
+
+
+================================================================================
 ```
-01 - ADDI - add immediate
-01 RR II II
-   ^^ ^
-   || |_ imm16
-   ||_ src1
-   |_ dest
+0x00 : add  : Rd := Ra + Rb 	  0x0E : SHL  : Rd := Ra << Rb
+0x01 : addi : Rd := Ra + Imm16	  0x0F : SHR  : Rd := Ra >> Rb
+0x02 : adc  : Rd := Ra + Rb + Cf     0x10 : SHLI : Rd := Ra << Imm16
+0x03 : sub  : Rd := Ra - Rb 	  0x11 : SHRI : Rd := Ra >> Imm16
+0x04 : subi : Rd := Ra - Imm16
+0x05 : sbc  : Rd := Ra - Rb + Cf     0x12 : JMP : PC := Ra + Imm16
+				         0x13 : BEQ : If Rd =  Ra then PC := PC + Imm16
+0x06 : AND  : Rd := Ra & Rb	         0x14 : BNE : If Rd != Ra then PC := PC + Imm16 
+0x07 : OR   : Rd := Ra | Rb	         0x15 : BLT : If Rd <  Ra then PC := PC + Imm16
+0x08 : XOR  : Rd := Ra ^ Rb	         0x16 : BGE : If Rd >= Ra then PC := PC + Imm16
+0x09 : NOR  : Rd := Ra !| Rb	     
+0x0A : ANDI : Rd := Ra + Imm16       0x17 : STB : mem[ Ra + Imm16 ] := Rd (byte)   
+0x0B : ORI  : Rd := Ra + Imm16       0x18 : LDB : Rd := mem[ Ra + Imm16 ] (byte)
+0x0C : XORI : Rd := Ra + Imm16	  0x19 : STW : mem[ Ra + Imm16 ] := Rd  
+0x0D : NORI : Rd := Ra + Imm16       0x1A : LDW : Rd := mem[ Ra + Imm16 ]
 ```
+================================================================================
+
+
+# CODEBASE
+
+
+================================================================================
+
+
+ - kxasm.c - source code for the assembler
+
+
+ - kxdasm.c - source code for the disassembler
+
+
+ - kxvm.c - source code for the virtual machine
+
+
+================================================================================
+
+
+# I/O
+
+
+================================================================================
+
+
+programs running on the kxvm cpu can interface with the host system via three
+memory mapped addresses:
+
+
+ - putchar address: 0x8000
+ - getchar address: 0x8001
+ - halt    address: 0x8002
+
+
+================================================================================
+
+
+# ASSEMBLY LANGUAGE FORMAT
+
+
+================================================================================
 ```
-02 - SUB - subtract registers
-02 RR R- --
-   ^^ ^
-   || |_ src2
-   ||_ src1
-   |_ dest
-```
-```
-03 - SUBI - subtract immediate
-03 RR II II
-   ^^ ^
-   || |_ imm16
-   ||_ src1
-   |_ dest
-```
-```
-04 - ADC - add registers with carry
-04 RR R- --
-   ^^ ^
-   || |_ src2
-   ||_ src1
-   |_ dest
-```
-```
-05 - SBC - subtract registers with carry
-05 RR R- --
-   ^^ ^
-   || |_ src2
-   ||_ src1
-   |_ dest
-```
-### Logic Instructions
-```
-06 - AND - register-register bitwise AND
-06 RR R- --
-   ^^ ^
-   || |_ src2
-   ||_ src1
-   |_ dest
-```
-```
-07 - OR - register-register bitwise OR
-07 RR R- --
-   ^^ ^
-   || |_ src2
-   ||_ src1
-   |_ dest
-```
-```
-08 - XOR - register-register bitwise XOR
-08 RR R- --
-   ^^ ^
-   || |_ src2
-   ||_ src1
-   |_ dest
-```
-```
-09 - NOR - register-register bitwise NOR
-09 RR R- --
-   ^^ ^
-   || |_ src2
-   ||_ src1
-   |_ dest
-```
-```
-0A - ANDI - register-immediate bitwise AND
-0A RR II II
-   ^^ ^
-   || |_ imm16
-   ||_ src1
-   |_ dest
-```
-```
-0B - ORI - register-immediate bitwise OR
-0B RR II II
-   ^^ ^
-   || |_ imm16
-   ||_ src1
-   |_ dest
-```
-```
-0C - XORI - register-immediate bitwise XOR
-0C RR II II
-   ^^ ^
-   || |_ imm16
-   ||_ src1
-   |_ dest
-```
-```
-0D - NORI - register-immediate bitwise NOR
-0D RR II II
-   ^^ ^
-   || |_ imm16
-   ||_ src1
-   |_ dest
-```
-```
-0E - SHL - register-register left shift
-0E RR R- --
-   ^^ ^
-   || |_ src2 (register containing shift amount)
-   ||_ src1
-   |_ dest
-```
-```
-0F - SHR - register-register logical right shift
-0F RR R- --
-   ^^ ^
-   || |_ src2 (register containing shift amount)
-   ||_ src1
-   |_ dest
-```
-```
-10 - SHLI - shift left by immediate
-10 RR II II
-   ^^ ^
-   || |_ imm16 (shift amount)
-   ||_ src
-   |_ dest
-```
-```
-11 - SHRI - shift right by immediate
-11 RR II II
-   ^^ ^
-   || |_ imm16 (shift amount)
-   ||_ src
-   |_ dest
-```
-### Branching Instructions
-```
-12 - JMPI - absolute jump immediate
-12 -R II II
-    ^ ^
-    | |_ imm16 offset
-    |_ base register
-```
-```
-13 - JREQ - jump relative if equal (immediate)
-13 RR II II
-   ^^ ^
-   || |_ imm16 relative jump amount if a = b - treated as a signed 16 bit number
-   ||_ register b
-   |_ register a
-```
-```
-14 - JRLT - jump relative if less than
-14 RR II II
-   ^^ ^
-   || |_ imm16 relative jump amount if a < b - treated as a signed 16 bit number
-   ||_ register b
-   |_ register a
-```
-### Memory Instructions
-```
-15 - MOV - move register to register
-15 RR -- --
-   ^^
-   ||_ src
-   |_ dest
-```
-```
-16 - STB - store byte
-16 RR R- -- 
-   ^^ ^
-   || |_ offset register
-   ||_ base register
-   |_ register to store at mem addr base + offset
-```
-```
-17 - LDB - load byte
-17 RR R- --
-   ^^ ^
-   || |_ offset register
-   ||_ base register
-   |_ register to load from mem addr base + offset
+#define my_register r4
+
+label: add my_register r3 r2 ; comment
+       subi r3 r3 84         ; another comment
+anotherlabel: 		     ; might be a comment here too you never know
+
+.org 099
+.data 04 ff cc bb cc
 ```
 

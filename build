@@ -1,0 +1,7 @@
+#!/bin/bash
+echo "Building..."
+
+gcc kxvm.c -o kxvm
+gcc kxasm.c -o kxasm
+gcc kxdasm.c -o kxdasm
+
