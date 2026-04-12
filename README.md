@@ -40,21 +40,21 @@
 
 ================================================================================
 ```
-0x00 : add  : Rd := Ra + Rb 	  0x0E : SHL  : Rd := Ra << Rb
-0x01 : addi : Rd := Ra + Imm16	  0x0F : SHR  : Rd := Ra >> Rb
-0x02 : adc  : Rd := Ra + Rb + Cf     0x10 : SHLI : Rd := Ra << Imm16
-0x03 : sub  : Rd := Ra - Rb 	  0x11 : SHRI : Rd := Ra >> Imm16
+0x00 : add  : Rd := Ra + Rb       0x0E : SHL  : Rd := Ra << Rb
+0x01 : addi : Rd := Ra + Imm16    0x0F : SHR  : Rd := Ra >> Rb
+0x02 : adc  : Rd := Ra + Rb + Cf  0x10 : SHLI : Rd := Ra << Imm16
+0x03 : sub  : Rd := Ra - Rb       0x11 : SHRI : Rd := Ra >> Imm16
 0x04 : subi : Rd := Ra - Imm16
-0x05 : sbc  : Rd := Ra - Rb + Cf     0x12 : JMP : PC := Ra + Imm16
-				         0x13 : BEQ : If Rd =  Ra then PC := PC + Imm16
-0x06 : AND  : Rd := Ra & Rb	         0x14 : BNE : If Rd != Ra then PC := PC + Imm16 
-0x07 : OR   : Rd := Ra | Rb	         0x15 : BLT : If Rd <  Ra then PC := PC + Imm16
-0x08 : XOR  : Rd := Ra ^ Rb	         0x16 : BGE : If Rd >= Ra then PC := PC + Imm16
+0x05 : sbc  : Rd := Ra - Rb + Cf  0x12 : JMP : PC := Ra + Imm16
+                                  0x13 : BEQ : If Rd =  Ra then PC := PC + Imm16
+0x06 : AND  : Rd := Ra & Rb	      0x14 : BNE : If Rd != Ra then PC := PC + Imm16 
+0x07 : OR   : Rd := Ra | Rb	      0x15 : BLT : If Rd <  Ra then PC := PC + Imm16
+0x08 : XOR  : Rd := Ra ^ Rb	      0x16 : BGE : If Rd >= Ra then PC := PC + Imm16
 0x09 : NOR  : Rd := Ra !| Rb	     
-0x0A : ANDI : Rd := Ra + Imm16       0x17 : STB : mem[ Ra + Imm16 ] := Rd (byte)   
-0x0B : ORI  : Rd := Ra + Imm16       0x18 : LDB : Rd := mem[ Ra + Imm16 ] (byte)
+0x0A : ANDI : Rd := Ra + Imm16    0x17 : STB : mem[ Ra + Imm16 ] := Rd (byte)   
+0x0B : ORI  : Rd := Ra + Imm16    0x18 : LDB : Rd := mem[ Ra + Imm16 ] (byte)
 0x0C : XORI : Rd := Ra + Imm16	  0x19 : STW : mem[ Ra + Imm16 ] := Rd  
-0x0D : NORI : Rd := Ra + Imm16       0x1A : LDW : Rd := mem[ Ra + Imm16 ]
+0x0D : NORI : Rd := Ra + Imm16    0x1A : LDW : Rd := mem[ Ra + Imm16 ]
 ```
 ================================================================================
 
