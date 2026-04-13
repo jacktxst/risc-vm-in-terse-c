@@ -1,1 +1,1 @@
-export PATH=.:$PATH
+export PATH=.:$PATH # run this script so you can run the programs without typing "./"
