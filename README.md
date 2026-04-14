@@ -1,6 +1,30 @@
 ================================================================================
 
 
+# WHAT IS THIS?
+
+
+================================================================================
+
+
+this is a handwritten virtual machine, assembler, and disassembler for
+an imaginary CPU instruction set architecture which is outlined in this
+README.md file.
+
+
+for now, the instruction set architecture is called KXRISC.
+
+
+the assembler converts assembly code written for the KXRISC processor
+into a binary file that the virtual machine can read and execute. 
+Currently, the only way for the emulated CPU to interface with the host machine and
+the user is through a simple interface that allows reading and writing characters
+from and to the terminal in which the virtual machine is opened.
+
+
+================================================================================
+
+
 # ARCHITECTURE OVERVIEW
 
 
@@ -9,11 +33,11 @@
 
  - current version 1.1
  - 32 bit architecture
- - little endian
+ - little-endian
  - instructions are 32 bits long
  - instructions are read from 4-byte word aligned addresses
  - 15 general purpose registers r1-rf
- - 1 zero-register r0 always reads as 0
+ - special register r0 always reads as 0
 
 
 ================================================================================
